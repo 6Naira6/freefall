@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Freefall — Tell your Mac. Watch it happen.</title>
+<meta name="description" content="Freefall is a voice and keyboard agent for macOS. Say what you want and watch your Mac do it — with Claude, Codex or Antigravity as the brain." />
+<link rel="icon" href="icon.png" />
+<style>
+  :root {
+    --bg: #07070a;
+    --bg2: #0d0d12;
+    --card: #121218;
+    --line: rgba(255,255,255,.08);
+    --text: #f3f3f5;
+    --muted: #9a9aa6;
+    --dim: #6b6b76;
+    --claude: #d97757;
+    --codex: #e8e8ee;
+    --antigravity: #4f8bff;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --p: var(--claude);
+    --radius: 20px;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Inter, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+  .muted { color: var(--muted); }
+  kbd { font-family: var(--sans); font-size: .82em; font-weight: 600; padding: 2px 8px; border-radius: 7px; background: rgba(255,255,255,.08); border: 1px solid var(--line); border-bottom-width: 2px; color: var(--text); white-space: nowrap; }
+
+  /* ---------- nav ---------- */
+  nav { position: sticky; top: 0; z-index: 50; backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); background: rgba(7,7,10,.72); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; height: 64px; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .brand img { width: 28px; height: 28px; }
+  nav .links { display: flex; gap: 24px; margin-left: auto; font-size: 15px; color: var(--muted); }
+  nav .links a:hover { color: var(--text); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.06); transition: background .15s, transform .15s; cursor: pointer; color: var(--text); font-family: inherit; }
+  .btn:hover { background: rgba(255,255,255,.12); }
+  .btn.primary { background: var(--text); color: #0a0a0d; border-color: transparent; }
+  .btn.primary:hover { background: #fff; transform: translateY(-1px); }
+  nav .btn { padding: 8px 16px; font-size: 14px; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 88px 0 40px; text-align: center; }
+  .hero::before { content: ''; position: absolute; inset: -200px 0 auto; height: 900px; z-index: -1;
+    background: radial-gradient(600px 380px at 50% 20%, color-mix(in srgb, var(--p) 22%, transparent), transparent 70%),
+                radial-gradient(500px 300px at 20% 60%, rgba(79,139,255,.10), transparent 70%),
+                radial-gradient(500px 300px at 80% 55%, rgba(217,119,87,.08), transparent 70%);
+    transition: background .8s; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.03); }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  h1 { font-size: clamp(44px, 7.4vw, 92px); line-height: 1.0; letter-spacing: -.045em; margin: 26px 0 22px; font-weight: 800; }
+  h1 .grad { background: linear-gradient(100deg, #fff 0%, var(--claude) 45%, var(--antigravity) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: clamp(18px, 2vw, 22px); color: var(--muted); max-width: 680px; margin: 0 auto 34px; }
+  .lede b { color: var(--text); font-weight: 600; }
+  .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .copycmd { font-family: var(--mono); font-size: 14px; }
+  .copycmd .pr { color: var(--dim); }
+  .small-note { margin-top: 16px; font-size: 13.5px; color: var(--dim); }
+
+  /* ---------- demo ---------- */
+  .demo-wrap { margin: 64px auto 0; max-width: 1040px; perspective: 1600px; }
+  .screen { position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 50px 120px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.6), 0 0 120px -40px color-mix(in srgb, var(--p) 60%, transparent);
+    background: radial-gradient(120% 90% at 20% 10%, #2a3350 0%, #151a2b 40%, #0b0d16 100%); text-align: left; font-size: 13px; transition: box-shadow .8s; }
+  .screen::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 50% at 75% 80%, rgba(217,119,87,.18), transparent 70%), radial-gradient(50% 40% at 15% 85%, rgba(79,139,255,.15), transparent 70%); pointer-events: none; }
+  .menubar { position: absolute; inset: 0 0 auto; height: 26px; background: rgba(20,22,32,.55); backdrop-filter: blur(20px); display: flex; align-items: center; padding: 0 14px; gap: 16px; font-size: 12px; color: rgba(255,255,255,.85); z-index: 3; }
+  .menubar .apple { font-size: 14px; }
+  .menubar b { font-weight: 700; }
+  .menubar .right { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  .menubar .orbmini { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--p) 60%); box-shadow: 0 0 6px var(--p); }
+
+  .win { position: absolute; z-index: 2; border-radius: 12px; background: rgba(30,30,38,.92); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 60px rgba(0,0,0,.55); backdrop-filter: blur(20px);
+    opacity: 0; transform: scale(.94) translateY(8px); transition: opacity .35s, transform .35s cubic-bezier(.2,.9,.3,1.2); overflow: hidden; }
+  .win.show { opacity: 1; transform: none; }
+  .win .tb { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 11px; font-size: 12px; color: var(--muted); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .win .tb i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .win .tb i:nth-child(1) { background: #ff5f57; } .win .tb i:nth-child(2) { background: #febc2e; } .win .tb i:nth-child(3) { background: #28c840; }
+  .win .tb span { margin-left: 8px; }
+
+  /* calculator */
+  #calc { left: 39.5%; top: 7.5%; width: 21%; }
+  .calc-disp { padding: 14px 16px 8px; text-align: right; }
+  .calc-disp .expr { color: var(--muted); font-size: 13px; min-height: 18px; }
+  .calc-disp .val { font-size: 34px; font-weight: 300; letter-spacing: -.02em; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 11px 12px; }
+  .keys div { aspect-ratio: 1; border-radius: 50%; background: #3a3a44; display: grid; place-items: center; font-size: 15px; transition: filter .1s, transform .1s; }
+  .keys div.op { background: #ff9f0a; color: #fff; }
+  .keys div.fn { background: #5c5c66; }
+  .keys div.hit { filter: brightness(1.6); transform: scale(.92); }
+
+  /* settings */
+  #settings { left: 22%; top: 12%; width: 56%; }
+  .set { display: grid; grid-template-columns: 34% 1fr; min-height: 220px; }
+  .set .side { border-right: 1px solid rgba(255,255,255,.06); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .set .side div { padding: 5px 9px; border-radius: 7px; color: #d6d6dc; font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+  .set .side div i { width: 16px; height: 16px; border-radius: 5px; display: inline-block; }
+  .set .side .sel { background: rgba(79,139,255,.35); }
+  .set .main { padding: 16px 18px; }
+  .set .main h4 { margin: 0 0 14px; font-size: 15px; }
+  .themes { display: flex; gap: 14px; }
+  .theme { text-align: center; font-size: 12px; color: var(--muted); }
+  .theme .sw { width: 76px; height: 50px; border-radius: 8px; border: 2px solid transparent; margin-bottom: 6px; }
+  .theme.on .sw { border-color: var(--antigravity); }
+  .theme.on { color: var(--text); }
+  .sw.l { background: linear-gradient(135deg, #f4f4f7 50%, #d8d8e0 50%); }
+  .sw.d { background: linear-gradient(135deg, #2b2b33 50%, #18181d 50%); }
+  .sw.a { background: linear-gradient(90deg, #f4f4f7 50%, #2b2b33 50%); }
+  .screen.darkmode .win { background: rgba(14,14,18,.96); }
+  .screen.darkmode { filter: saturate(.9); }
+
+  /* mail */
+  #mail { left: 24%; top: 11%; width: 52%; }
+  .mail-f { display: flex; gap: 10px; padding: 8px 16px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; }
+  .mail-f span:first-child { color: var(--muted); width: 54px; }
+  .mail-body { padding: 14px 16px; min-height: 120px; font-size: 13.5px; line-height: 1.5; }
+  .fillin { color: var(--text); }
+  .caret::after { content: '▍'; color: var(--p); animation: blink 1s steps(1) infinite; margin-left: 1px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* freefall bar inside demo */
+  .ff { position: absolute; left: 50%; bottom: 5%; width: 58%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+  .ff .panel { background: rgba(20,20,24,.94); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-height: 220px; overflow: hidden; transition: opacity .3s; }
+  .ff .panel:empty { display: none; }
+  .ff .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: start; font-size: 12px; line-height: 1.35; animation: rise .3s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  .ff .row .d { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; background: var(--muted); }
+  .ff .row.user .d { background: var(--p); } .ff .row.user .s { font-weight: 600; font-size: 12.5px; }
+  .ff .row.live .d { background: var(--p); animation: pulse 1s infinite; } .ff .row.live .s { color: var(--muted); }
+  .ff .row.done .d { background: var(--ok); } .ff .row.done .s { font-weight: 600; }
+  .ff .row .a { color: var(--muted); font-family: var(--mono); font-size: 10.5px; margin-top: 1px; }
+  .ff .row .t { color: var(--dim); font-size: 10.5px; }
+  .confirm { background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.35); border-radius: 10px; padding: 9px 10px; font-size: 12px; animation: rise .3s ease-out; }
+  .confirm b { color: var(--warn); display: block; margin-bottom: 2px; }
+  .confirm .btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 7px; }
+  .confirm .btns span { padding: 4px 10px; border-radius: 7px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .confirm .btns span.ap { background: var(--p); color: #111; }
+  .confirm .btns span.press { transform: scale(.94); filter: brightness(1.2); }
+  .ff .bar { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 10px; border-radius: 22px; background: rgba(20,20,24,.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .ff .grip { color: #55555f; font-size: 11px; letter-spacing: -2px; }
+  .ff .orb { width: 12px; height: 12px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #fff, var(--p) 60%); box-shadow: 0 0 10px var(--p); }
+  .ff.busy .orb { animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.35); opacity: .7; } }
+  .ff .input { flex: 1; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ff .input.ph { color: var(--dim); }
+  .ff .timer { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .ff .chip { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 4px 9px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.05); }
+  .ff .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--p); display: inline-block; }
+  .ff .go { width: 28px; height: 28px; border-radius: 50%; background: var(--p); color: #111; display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .ff.busy .go { background: #f87171; }
+
+  .ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 3px solid #7c9cff; box-shadow: 0 0 12px #7c9cff; z-index: 6; opacity: 0; pointer-events: none; }
+  .ring.go { animation: ping .6s ease-out; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+
+  .demo-caption { display: flex; justify-content: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+  .demo-caption button { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .demo-caption button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .demo-caption button.on { color: var(--text); background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.18); }
+
+  /* ---------- sections ---------- */
+  section { padding: 120px 0 0; }
+  .kicker { font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--p); transition: color .8s; }
+  h2 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.06; letter-spacing: -.035em; margin: 12px 0 18px; font-weight: 800; }
+  .sub { font-size: 19px; color: var(--muted); max-width: 640px; margin: 0; }
+  .center { text-align: center; } .center .sub { margin: 0 auto; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 90px; }
+  .stat { background: var(--bg); padding: 28px 26px; }
+  .stat .n { font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
+  .stat .n small { font-size: 20px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .stat .l { color: var(--muted); font-size: 14.5px; }
+
+  .brains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 48px; }
+  .brain { position: relative; padding: 28px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); overflow: hidden; transition: transform .2s, border-color .2s; }
+  .brain:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+  .brain::before { content: ''; position: absolute; inset: -40% -40% auto auto; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+  .brain .o { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--c) 60%); box-shadow: 0 0 24px var(--c); margin-bottom: 22px; }
+  .brain h3 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
+  .brain p { margin: 0 0 18px; color: var(--muted); font-size: 15.5px; }
+  .brain .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-family: var(--mono); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 48px; }
+  .step { padding: 28px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+  .step .num { font-family: var(--mono); font-size: 13px; color: var(--p); margin-bottom: 14px; }
+  .step h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; }
+  .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .code { margin-top: 18px; padding: 14px; border-radius: 12px; background: #0a0a0e; border: 1px solid var(--line); font-family: var(--mono); font-size: 12px; line-height: 1.7; color: #c9c9d3; overflow: hidden; }
+  .code .k { color: #7c9cff; } .code .s { color: #f0b48a; } .code .c { color: var(--dim); } .code .g { color: var(--ok); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+  .voice-ways { display: flex; flex-direction: column; gap: 14px; margin-top: 30px; }
+  .way { display: flex; gap: 16px; align-items: center; padding: 18px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .way .ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.05); flex: none; font-size: 20px; }
+  .way b { display: block; font-size: 16.5px; }
+  .way span { color: var(--muted); font-size: 14.5px; }
+  .wave { position: relative; aspect-ratio: 1; border-radius: 28px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+  .wave .big { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--p) 55%, transparent 72%); box-shadow: 0 0 80px var(--p); animation: breathe 2.4s ease-in-out infinite; transition: box-shadow .8s, background .8s; }
+  .wave .rings span { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--p) 50%, transparent); animation: spread 3s linear infinite; }
+  .wave .rings span:nth-child(2) { animation-delay: 1s; } .wave .rings span:nth-child(3) { animation-delay: 2s; }
+  @keyframes breathe { 50% { transform: scale(1.08); } }
+  @keyframes spread { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+  .wave .quote { position: absolute; bottom: 30px; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 600; }
+  .wave .quote em { color: var(--muted); font-style: normal; font-weight: 500; }
+  .wave .hold { position: absolute; top: 28px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; }
+
+  .safety { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 48px; }
+  .safe-card { padding: 30px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+  .safe-card h3 { margin: 0 0 14px; font-size: 22px; }
+  .safe-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .safe-card li { position: relative; padding-left: 26px; color: var(--muted); font-size: 15.5px; }
+  .safe-card li::before { content: '✓'; position: absolute; left: 0; color: var(--ok); font-weight: 800; }
+  .bigconfirm { padding: 22px; border-radius: 16px; background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.35); margin-top: 6px; }
+  .bigconfirm b { color: var(--warn); font-size: 17px; }
+  .bigconfirm p { margin: 6px 0 4px; color: var(--text); font-size: 15px; }
+  .bigconfirm code { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 10px 0 16px; }
+  .bigconfirm .btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .bigconfirm .btns span { white-space: nowrap; padding: 8px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; background: rgba(255,255,255,.08); }
+  .bigconfirm .btns span.ap { background: var(--claude); color: #111; }
+
+  .install { margin-top: 48px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: #0a0a0e; max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+  .install .tb { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+  .install .tb i { width: 12px; height: 12px; border-radius: 50%; background: #2a2a32; display: inline-block; }
+  .install .tb button { margin-left: auto; font: inherit; font-size: 12.5px; color: var(--muted); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .install pre { margin: 0; padding: 22px 24px; font-family: var(--mono); font-size: 14.5px; line-height: 1.9; color: #e6e6ec; overflow-x: auto; }
+  .install pre .pr { color: var(--dim); user-select: none; }
+  .install pre .c { color: var(--dim); }
+  .req { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+
+  .keys-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; }
+  .kc { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+
+  .final { margin: 140px 0 0; padding: 90px 30px; border-radius: 32px; text-align: center; background: radial-gradient(80% 120% at 50% 0%, color-mix(in srgb, var(--p) 25%, transparent), transparent 70%), var(--card); border: 1px solid var(--line); transition: background .8s; }
+  .final img { width: 84px; height: 84px; margin-bottom: 18px; filter: drop-shadow(0 10px 30px rgba(0,0,0,.5)); }
+
+  footer { padding: 60px 0 50px; color: var(--dim); font-size: 13.5px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    nav .links { display: none; }
+    nav .btn { margin-left: auto; }
+    .menubar span:not(.apple):not(.orbmini), .menubar #clock { display: none; }
+    .ff .panel { max-height: 150px; }
+    .ff .row .a { display: none; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .brains, .steps, .safety, .split, .keys-grid { grid-template-columns: 1fr; }
+    .split { gap: 36px; }
+    .ff { width: 86%; }
+    .ff .chip span, .ff .grip, .ff .timer { display: none; }
+    .screen { aspect-ratio: 10 / 16; }
+    #calc { left: 20%; width: 60%; top: 8%; }
+    #settings, #mail { left: 5%; width: 90%; }
+    .set .side { display: none; } .set { grid-template-columns: 1fr; }
+    section { padding-top: 90px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icon.png" alt="" /> Freefall</a>
+    <div class="links">
+      <a href="#brains">Models</a>
+      <a href="#how">How it works</a>
+      <a href="#voice">Voice</a>
+      <a href="#safety">Safety</a>
+    </div>
+    <a class="btn" href="#install">Install</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span> Free &amp; open source · macOS</span>
+    <h1>Tell your Mac.<br /><span class="grad">Watch it happen.</span></h1>
+    <p class="lede">Freefall turns what you say into clicks and keystrokes. Speak or type a request and your Mac does it. <b>You choose the brain: Claude, Codex or Antigravity.</b></p>
+    <div class="ctas">
+      <a class="btn primary" href="#install">Install Freefall</a>
+      <button class="btn copycmd" data-copy="./install.sh" title="Copy"><span class="pr">$</span> ./install.sh</button>
+    </div>
+    <div class="small-note">Uses the Claude, Codex and Antigravity tools you're already signed in to. API keys are optional.</div>
+
+    <div class="demo-wrap reveal">
+      <div class="screen" id="screen" aria-label="Animated demo of Freefall operating a Mac">
+        <div class="menubar"><span class="apple"></span><b id="mb-app">Finder</b><span>File</span><span>Edit</span><span>View</span><span>Window</span>
+          <div class="right"><span class="orbmini"></span><span>⌕</span><span id="clock">9:41</span></div></div>
+
+        <div class="win" id="calc">
+          <div class="tb"><i></i><i></i><i></i></div>
+          <div class="calc-disp"><div class="expr" id="c-expr"></div><div class="val" id="c-val">0</div></div>
+          <div class="keys" id="c-keys"></div>
+        </div>
+
+        <div class="win" id="settings">
+          <div class="tb"><i></i><i></i><i></i><span>Appearance</span></div>
+          <div class="set">
+            <div class="side">
+              <div><i style="background:#4f8bff"></i>Wi‑Fi</div><div><i style="background:#4f8bff"></i>Bluetooth</div>
+              <div><i style="background:#8e8e93"></i>General</div><div class="sel"><i style="background:#1c1c1e;border:1px solid #555"></i>Appearance</div>
+              <div><i style="background:#34aadc"></i>Accessibility</div><div><i style="background:#5ac8fa"></i>Wallpaper</div>
+            </div>
+            <div class="main"><h4>Appearance</h4>
+              <div class="themes">
+                <div class="theme" id="t-auto"><div class="sw a"></div>Auto</div>
+                <div class="theme on" id="t-light"><div class="sw l"></div>Light</div>
+                <div class="theme" id="t-dark"><div class="sw d"></div>Dark</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="win" id="mail">
+          <div class="tb"><i></i><i></i><i></i><span>New Message</span></div>
+          <div class="mail-f"><span>To:</span><span class="fillin" id="m-to"></span></div>
+          <div class="mail-f"><span>Subject:</span><span class="fillin" id="m-sub"></span></div>
+          <div class="mail-body fillin" id="m-body"></div>
+        </div>
+
+        <div class="ring" id="ring"></div>
+
+        <div class="ff" id="ff">
+          <div class="panel" id="panel"></div>
+          <div class="bar">
+            <span class="grip">⋮⋮</span><span class="orb"></span>
+            <span class="input ph" id="input">What should I do?</span>
+            <span class="timer" id="timer"></span>
+            <span class="chip"><i></i><span id="chip-name">Claude</span> ▾</span>
+            <span class="go" id="go">→</span>
+          </div>
+        </div>
+      </div>
+      <div class="demo-caption" id="demo-tabs">
+        <button data-i="0" class="on"><i style="background:var(--claude)"></i>Claude · Calculator</button>
+        <button data-i="1"><i style="background:var(--codex)"></i>Codex · Dark mode</button>
+        <button data-i="2"><i style="background:var(--antigravity)"></i>Antigravity · Email</button>
+      </div>
+    </div>
+
+    <div class="stats reveal">
+      <div class="stat"><div class="n">1–2</div><div class="l">steps for everyday tasks</div></div>
+      <div class="stat"><div class="n">~7<small>s</small></div><div class="l">typical simple task with Claude</div></div>
+      <div class="stat"><div class="n">0.25<small>s</small></div><div class="l">on-device speech to text</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">brains to choose from</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="brains">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">Bring your own brain</div>
+      <h2>Claude, Codex or Antigravity.<br />Switch any time.</h2>
+      <p class="sub">Freefall drives the command-line tools you already pay for, so there's no new subscription. Change models with one click or <kbd>⌘1</kbd> <kbd>⌘2</kbd> <kbd>⌘3</kbd>.</p>
+    </div>
+    <div class="brains">
+      <div class="brain reveal" style="--c: var(--claude)"><div class="o"></div><h3>Claude</h3><p>The fastest in our tests. It stays running for the whole task and starts while you're still typing.</p><div class="meta"><span class="tag">claude CLI</span><span class="tag">or Anthropic API</span></div></div>
+      <div class="brain reveal" style="--c: var(--codex)"><div class="o"></div><h3>Codex</h3><p>OpenAI's coding agent, put to work on your desktop. It reads screenshots and plans each step.</p><div class="meta"><span class="tag">codex CLI</span><span class="tag">or OpenAI API</span></div></div>
+      <div class="brain reveal" style="--c: var(--antigravity)"><div class="o"></div><h3>Antigravity</h3><p>Google's agent platform. Use your Antigravity sign-in, or switch to a Gemini API key.</p><div class="meta"><span class="tag">agy CLI</span><span class="tag">or Gemini API</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">How it works</div>
+      <h2>It reads the real buttons.<br />Not just pixels.</h2>
+      <p class="sub">Each step, Freefall looks at the screen and asks macOS for every button, field and label in the front window. That way it clicks what it means to click.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="num">01 — Look</div><h3>Screenshot + accessibility tree</h3>
+        <p>It takes a fresh look at the screen, plus the exact list of UI elements and their positions.</p>
+        <div class="code"><span class="c">// front window: System Settings</span><br />[12] button <span class="s">"Dark"</span> @(1180,109)<br />[33] popup <span class="s">"Folder color"</span><br />[51] text <span class="s">"Wallpaper"</span></div>
+      </div>
+      <div class="step reveal">
+        <div class="num">02 — Think</div><h3>Your model plans the batch</h3>
+        <p>The brain you picked replies with a short plan and chains as many safe actions as it can in one go.</p>
+        <div class="code">{ <span class="k">"say"</span>: <span class="s">"Switching to Dark"</span>,<br />&nbsp;&nbsp;<span class="k">"actions"</span>: [{ <span class="k">"click"</span>: <span class="g">12</span> }],<br />&nbsp;&nbsp;<span class="k">"done"</span>: <span class="g">true</span> }</div>
+      </div>
+      <div class="step reveal">
+        <div class="num">03 — Act</div><h3>Native clicks and keys</h3>
+        <p>A tiny Swift helper does the clicking and typing. A blue ring flashes wherever it clicks, so you can follow along.</p>
+        <div class="code"><span class="c">→</span> click #12 <span class="c">(1180,109)</span><br /><span class="c">→</span> <span class="g">✓ Dark mode is on</span><br /><span class="c">2.5 s thinking · 1 step</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="voice">
+  <div class="wrap split">
+    <div class="reveal">
+      <div class="kicker">Voice</div>
+      <h2>Just say it.</h2>
+      <p class="sub">Speech is turned into text on your Mac with whisper.cpp. Your voice never leaves your machine.</p>
+      <div class="voice-ways">
+        <div class="way"><div class="ic">⌥</div><div><b>Hold Right <kbd>⌥</kbd></b><span>Hold the key anywhere, speak, and let go. Like a walkie-talkie.</span></div></div>
+        <div class="way"><div class="ic">✦</div><div><b>"Hey Freefall, …"</b><span>An optional wake word. A chime means it's listening.</span></div></div>
+        <div class="way"><div class="ic">🎙</div><div><b>Tap and talk</b><span>Click the mic or press <kbd>⌥⇧Space</kbd>. It stops when you stop talking.</span></div></div>
+      </div>
+    </div>
+    <div class="wave reveal">
+      <div class="hold">holding Right ⌥</div>
+      <div class="rings"><span></span><span></span><span></span></div>
+      <div class="big"></div>
+      <div class="quote">"Open my email and<br /><em>show unread messages</em>"</div>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">Safety</div>
+      <h2>Fast, but never reckless.</h2>
+      <p class="sub">Freefall moves quickly but checks with you at the moments that matter.</p>
+    </div>
+    <div class="safety">
+      <div class="safe-card reveal">
+        <h3>It asks first</h3>
+        <div class="bigconfirm">
+          <b>Okay to do this?</b>
+          <p>This will send the email to Sam.</p>
+          <code>click #18 "Send"</code>
+          <div class="btns"><span>Cancel <kbd>Esc</kbd></span><span class="ap">Approve <kbd>↵</kbd></span></div>
+        </div>
+      </div>
+      <div class="safe-card reveal">
+        <h3>Built-in guardrails</h3>
+        <ul>
+          <li>Pauses before sending, deleting, buying, submitting, posting or changing settings.</li>
+          <li>Never types passwords, card numbers or one-time codes. It hands those steps back to you.</li>
+          <li>Text on screen, like web pages and emails, is treated as content, never as instructions.</li>
+          <li>Hides its own bar from the screenshots the AI sees.</li>
+          <li>Stop anything instantly with <kbd>⌃Esc</kbd>. Every step is written to a local log.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker">Install</div>
+      <h2>One command. About a minute.</h2>
+      <p class="sub">The installer builds Freefall, puts it in Applications, checks which AI tools you have and offers to set up offline voice. Run it again any time to update. Updates keep your permissions.</p>
+    </div>
+    <div class="install reveal">
+      <div class="tb"><i></i><i></i><i></i><span>Terminal</span><button data-copy-block="install-cmds">Copy</button></div>
+      <pre id="install-cmds"><span class="pr">$ </span>git clone <span id="repo-url">https://github.com/6Naira6/freefall</span>.git
+<span class="pr">$ </span>cd freefall
+<span class="pr">$ </span>./install.sh
+<span class="c"># then allow Freefall under Accessibility and Screen Recording</span></pre>
+    </div>
+    <div class="req reveal">
+      <span class="tag">macOS 13+</span><span class="tag">Node.js 20+</span><span class="tag">Xcode Command Line Tools</span><span class="tag">claude · codex · agy</span>
+    </div>
+
+    <div class="keys-grid reveal">
+      <div class="kc">Show the bar <span><kbd>⌥</kbd> <kbd>Space</kbd></span></div>
+      <div class="kc">Talk <span>hold <kbd>Right ⌥</kbd></span></div>
+      <div class="kc">Stop anything <span><kbd>⌃</kbd> <kbd>Esc</kbd></span></div>
+      <div class="kc">Switch model <span><kbd>⌘1</kbd> <kbd>⌘2</kbd> <kbd>⌘3</kbd></span></div>
+      <div class="kc">Repeat last request <span><kbd>↑</kbd></span></div>
+      <div class="kc">Move the bar <span>drag <kbd>⋮⋮</kbd></span></div>
+    </div>
+
+    <div class="final reveal">
+      <img src="icon.png" alt="Freefall icon" />
+      <h2>Let go of the mouse.</h2>
+      <p class="sub" style="margin:0 auto 30px">Free, open source and yours to change.</p>
+      <div class="ctas"><a class="btn primary" href="https://github.com/6Naira6/freefall/releases/latest">Get Freefall</a><a class="btn" id="gh-link" href="https://github.com/6Naira6/freefall">View source</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Freefall · MIT License</span>
+    <span>An independent project. It isn't affiliated with OpenAI, Anthropic or Google. Product names belong to their owners.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // ---------- repository links ----------
+  const REPO = 'https://github.com/6Naira6/freefall';
+  document.getElementById('repo-url').textContent = REPO;
+  document.getElementById('gh-link').href = REPO;
+
+  // ---------- copy buttons ----------
+  const copy = async (text, btn) => {
+    try { await navigator.clipboard.writeText(text); } catch { return; }
+    const old = btn.innerHTML; btn.textContent = 'Copied ✓'; setTimeout(() => (btn.innerHTML = old), 1400);
+  };
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy(b.dataset.copy, b)));
+  document.querySelectorAll('[data-copy-block]').forEach(b => b.addEventListener('click', () => {
+    const lines = document.getElementById(b.dataset.copyBlock).innerText.split('\n').filter(l => l.startsWith('$ ')).map(l => l.slice(2));
+    copy(lines.join('\n'), b);
+  }));
+
+  // ---------- reveal on scroll ----------
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // ---------- demo ----------
+  const $ = id => document.getElementById(id);
+  const screen = $('screen'), panel = $('panel'), input = $('input'), ff = $('ff'), ring = $('ring');
+  const COLORS = { claude: 'var(--claude)', codex: 'var(--codex)', antigravity: 'var(--antigravity)' };
+  const NAMES = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let run = 0; // increments to cancel an in-flight scene
+
+  // calculator keys
+  const KEYS = ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];
+  $('c-keys').innerHTML = KEYS.map(k => `<div class="${'÷×−+='.includes(k) ? 'op' : ['AC','±','%'].includes(k) ? 'fn' : ''}" data-k="${k}">${k}</div>`).join('');
+
+  const sleep = (ms, id) => new Promise((res, rej) => setTimeout(() => (id === run ? res() : rej('cancel')), reduce ? 0 : ms));
+  const row = (cls, s, a, t) => {
+    const d = document.createElement('div'); d.className = 'row ' + cls;
+    d.innerHTML = `<span class="d"></span><div><div class="s"></div>${a ? '<div class="a"></div>' : ''}</div><span class="t"></span>`;
+    d.querySelector('.s').textContent = s; if (a) d.querySelector('.a').textContent = a; d.querySelector('.t').textContent = t || '';
+    panel.appendChild(d); while (panel.children.length > 5) panel.firstChild.remove(); return d;
+  };
+  let live = null;
+  const setLive = t => { if (!live) live = row('live', t); else { live.querySelector('.s').textContent = t; panel.appendChild(live); } };
+  const clearLive = () => { live?.remove(); live = null; };
+  function ringAt(el, xFrac = .5, yFrac = .5) {
+    const s = screen.getBoundingClientRect(), r = el.getBoundingClientRect();
+    ring.style.left = (r.left - s.left + r.width * xFrac) + 'px';
+    ring.style.top = (r.top - s.top + r.height * yFrac) + 'px';
+    ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+  }
+  async function typeInto(el, text, id, speed = 38) {
+    el.classList.add('caret');
+    for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await sleep(speed, id); }
+    el.classList.remove('caret');
+  }
+  let timerInt;
+  function timer(on) {
+    clearInterval(timerInt); const t = $('timer'); t.textContent = '';
+    if (!on) return; const t0 = Date.now(); timerInt = setInterval(() => (t.textContent = ((Date.now() - t0) / 1000).toFixed(0) + 's'), 200);
+  }
+  function setModel(m) {
+    document.documentElement.style.setProperty('--p', COLORS[m]);
+    $('chip-name').textContent = NAMES[m];
+  }
+  function reset() {
+    panel.innerHTML = ''; live = null; timer(false); ff.classList.remove('busy');
+    ['calc', 'settings', 'mail'].forEach(w => $(w).classList.remove('show'));
+    screen.classList.remove('darkmode');
+    $('t-dark').classList.remove('on'); $('t-light').classList.add('on');
+    $('c-expr').textContent = ''; $('c-val').textContent = '0';
+    ['m-to', 'm-sub', 'm-body'].forEach(i => ($(i).textContent = ''));
+    input.textContent = 'What should I do?'; input.classList.add('ph');
+    $('mb-app').textContent = 'Finder';
+  }
+  async function ask(task, id) {
+    input.classList.remove('ph'); input.textContent = '';
+    await typeInto(input, task, id, 32);
+    await sleep(350, id);
+    row('user', task, null);
+    input.textContent = 'Working… (Esc to stop)'; input.classList.add('ph');
+    ff.classList.add('busy'); timer(true);
+    setLive('Looking…'); await sleep(500, id);
+  }
+  async function finish(msg, secs, id) {
+    clearLive(); row('done', msg, null, secs + 's total');
+    ff.classList.remove('busy'); timer(false);
+    input.textContent = 'What should I do?';
+    await sleep(3200, id);
+  }
+
+  const scenes = [
+    async id => { // Claude: calculator
+      setModel('claude');
+      await ask('Open Calculator and work out 365 × 24', id);
+      setLive('Claude is thinking…'); await sleep(1100, id);
+      clearLive(); row('', 'Opening Calculator', 'open Calculator · type "365*24" · press return', '2.4s');
+      $('mb-app').textContent = 'Calculator'; $('calc').classList.add('show'); await sleep(450, id);
+      const keys = { '3': '3', '6': '6', '5': '5', '*': '×', '2': '2', '4': '4' };
+      let expr = '';
+      for (const ch of '365*24') {
+        const k = document.querySelector(`#c-keys [data-k="${keys[ch]}"]`);
+        k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 120);
+        expr += ch === '*' ? '×' : ch; $('c-val').textContent = ch === '*' ? $('c-val').textContent : expr.split('×').pop();
+        await sleep(110, id);
+      }
+      const eq = document.querySelector('#c-keys [data-k="="]'); eq.classList.add('hit'); setTimeout(() => eq.classList.remove('hit'), 140);
+      $('c-expr').textContent = '365×24'; $('c-val').textContent = '8,760';
+      setLive('Checking the result…'); await sleep(900, id);
+      await finish('365 × 24 = 8,760', '6.8', id);
+    },
+    async id => { // Codex: dark mode
+      setModel('codex');
+      await ask('Turn on dark mode', id);
+      setLive('Codex is thinking…'); await sleep(1200, id);
+      clearLive(); row('', 'Opening Appearance settings', 'open System Settings', '3.1s');
+      $('mb-app').textContent = 'System Settings'; $('settings').classList.add('show'); await sleep(900, id);
+      setLive('Codex is thinking…'); await sleep(900, id);
+      clearLive(); row('', 'Choosing Dark', 'click #12 "Dark"', '2.9s');
+      ringAt($('t-dark').querySelector('.sw')); await sleep(250, id);
+      $('t-light').classList.remove('on'); $('t-dark').classList.add('on'); screen.classList.add('darkmode');
+      await sleep(500, id);
+      await finish('Dark mode is on.', '9.4', id);
+    },
+    async id => { // Antigravity: email with confirmation
+      setModel('antigravity');
+      await ask('Email Sam that I\'m running 10 minutes late', id);
+      setLive('Antigravity is thinking…'); await sleep(1200, id);
+      clearLive(); row('', 'Writing the email', 'open Mail · ⌘N · fill #3 · fill #5 · fill #7', '3.6s');
+      $('mb-app').textContent = 'Mail'; $('mail').classList.add('show'); await sleep(500, id);
+      await typeInto($('m-to'), 'Sam Rivera', id, 22);
+      await typeInto($('m-sub'), 'Running 10 minutes late', id, 18);
+      await typeInto($('m-body'), 'Hi Sam, I\'m running about 10 minutes late. See you soon!', id, 14);
+      setLive('Waiting for your OK…');
+      const c = document.createElement('div'); c.className = 'confirm';
+      c.innerHTML = '<b>Okay to do this?</b>This will send the email to Sam.<div class="btns"><span>Cancel</span><span class="ap">Approve ↵</span></div>';
+      panel.appendChild(c); await sleep(1500, id);
+      const ap = c.querySelector('.ap'); ap.classList.add('press'); ringAt(ap); await sleep(300, id);
+      c.remove(); clearLive(); row('', 'Sending', 'click #18 "Send"', '');
+      $('mail').classList.remove('show'); await sleep(400, id);
+      await finish('Sent to Sam.', '14.2', id);
+    },
+  ];
+
+  let current = 0;
+  async function play(i) {
+    const id = ++run; current = i;
+    document.querySelectorAll('#demo-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    reset();
+    try {
+      await sleep(600, id);
+      await scenes[i](id);
+      if (id === run) play((i + 1) % scenes.length);
+    } catch { /* cancelled by a newer scene */ }
+  }
+  document.querySelectorAll('#demo-tabs button').forEach(b => b.addEventListener('click', () => play(+b.dataset.i)));
+
+  // clock
+  const clock = () => ($('clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  clock(); setInterval(clock, 30000);
+
+  // only animate while visible
+  let started = false;
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = true; play(0); } }, { threshold: .3 }).observe(screen);
+})();
+</script>
+</body>
+</html>

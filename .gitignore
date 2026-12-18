@@ -1,0 +1,6 @@
+node_modules/
+dist/
+native/freefall-input
+assets/*.iconset/
+.DS_Store
+*.log

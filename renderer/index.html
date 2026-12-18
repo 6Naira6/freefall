@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; media-src 'self' blob:" />
+  <title>Freefall</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="root">
+    <section id="panel" class="card hidden">
+      <div id="setup" class="hidden"></div>
+
+      <!-- model menu -->
+      <div id="menu" class="hidden" role="menu">
+        <button data-p="claude"><span class="sw"></span>Claude<kbd>⌘1</kbd></button>
+        <button data-p="codex"><span class="sw"></span>Codex<kbd>⌘2</kbd></button>
+        <button data-p="antigravity"><span class="sw"></span>Antigravity<kbd>⌘3</kbd></button>
+      </div>
+
+      <!-- ideas, shown when the box is empty -->
+      <div id="ideas" class="hidden">
+        <div class="muted small">Try saying or typing…</div>
+        <div class="chips">
+          <button>Open my email and show unread messages</button>
+          <button>Search the web for the weather tomorrow</button>
+          <button>Make a new note called Ideas</button>
+          <button>Turn on dark mode</button>
+        </div>
+      </div>
+
+      <ol id="feed"></ol>
+
+      <div id="confirm" class="hidden">
+        <div class="confirm-title">Okay to do this?</div>
+        <div id="confirm-reason"></div>
+        <ul id="confirm-actions"></ul>
+        <div class="row-end">
+          <button id="deny" class="btn ghost">Cancel <kbd>Esc</kbd></button>
+          <button id="approve" class="btn primary">Approve <kbd>↵</kbd></button>
+        </div>
+      </div>
+
+      <form id="settings" class="hidden" autocomplete="off">
+        <div class="settings-head"><span>Settings</span><button type="button" id="settings-close" class="icon-btn" title="Close">✕</button></div>
+
+        <div class="opt">
+          <div><b>Speed</b><div class="muted small">Quick is faster; Careful thinks longer on tricky tasks.</div></div>
+          <div class="seg" id="speed"><button type="button" data-v="quick">Quick</button><button type="button" data-v="careful">Careful</button></div>
+        </div>
+        <label class="opt"><div><b>Ask before risky steps</b><div class="muted small">Sending, deleting, buying, submitting.</div></div><input type="checkbox" name="confirmRisky" class="switch" /></label>
+        <label class="opt"><div><b>Hold Right ⌥ to talk</b><div class="muted small">Hold the right Option key anywhere, speak, let go.</div></div><input type="checkbox" name="pushToTalk" class="switch" /></label>
+        <label class="opt"><div><b>"Hey Freefall" wake word</b><div class="muted small">Say "Hey Freefall, open my email". Keeps the mic on; audio stays on your Mac.</div></div><input type="checkbox" name="wakeWord" class="switch" /></label>
+        <label class="opt"><div><b>Run voice commands right away</b><div class="muted small">Off = check the text first, then press Enter.</div></div><input type="checkbox" name="autoRunVoice" class="switch" /></label>
+
+        <details>
+          <summary>Advanced — models &amp; API keys</summary>
+          <p class="muted small">CLI uses the <code>claude</code>, <code>codex</code> and <code>agy</code> tools you're signed into. API uses your own keys.</p>
+          <div class="grid">
+            <div></div><div class="small muted">Mode</div><div class="small muted">CLI model</div><div class="small muted">API model</div>
+            <label>Claude</label>
+            <select name="claude.mode"><option value="cli">CLI</option><option value="api">API</option></select>
+            <input name="claude.cliModel" placeholder="sonnet / haiku / opus" />
+            <input name="claude.apiModel" />
+            <label>Codex</label>
+            <select name="codex.mode"><option value="cli">CLI</option><option value="api">API</option></select>
+            <input name="codex.cliModel" placeholder="default" />
+            <input name="codex.apiModel" />
+            <label>Antigravity</label>
+            <select name="antigravity.mode"><option value="cli">CLI</option><option value="api">API</option></select>
+            <input name="antigravity.cliModel" placeholder="default" />
+            <input name="antigravity.apiModel" />
+          </div>
+          <div class="keys">
+            <label>Anthropic key <input type="password" name="anthropicKey" placeholder="optional" /></label>
+            <label>OpenAI key <input type="password" name="openaiKey" placeholder="optional" /></label>
+            <label>Google AI key <input type="password" name="googleKey" placeholder="optional" /></label>
+            <label>Max steps <input type="number" name="maxSteps" min="1" max="200" /></label>
+          </div>
+        </details>
+
+        <div class="settings-foot">
+          <span class="muted small">⌥Space show · hold Right ⌥ to talk · ⌃Esc stop · drag ⋮⋮ to move</span>
+          <span>
+            <button type="button" id="reset-pos" class="btn ghost">Re-centre</button>
+            <button type="button" id="quit" class="btn ghost">Quit</button>
+            <button type="submit" class="btn primary">Save</button>
+          </span>
+        </div>
+      </form>
+    </section>
+
+    <div id="bar" class="card">
+      <div id="grip" title="Drag to move · double-click to re-centre">⋮⋮</div>
+      <div id="orb"></div>
+      <form id="ask"><input id="task" placeholder="What should I do?" spellcheck="false" autofocus /></form>
+      <span id="timer" class="hidden"></span>
+      <button id="model" type="button" title="Choose the AI (⌘1 ⌘2 ⌘3)"><span class="sw"></span><span id="model-name">Claude</span><span class="caret">▾</span></button>
+      <button id="mic" class="icon-btn" title="Talk (⌥⇧Space) — stops when you stop talking">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <button id="go" class="icon-btn go" title="Go (Enter)"></button>
+      <button id="gear" class="icon-btn" title="Settings (⌘,)">
+        <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+      </button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

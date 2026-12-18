@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  .r { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+       border: 3px solid #7c9cff; box-shadow: 0 0 10px #7c9cff; opacity: 0; }
+  .r.go { animation: ping .6s ease-out; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(3.4); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="r" id="r"></div>
+<script>
+  function flash() { const r = document.getElementById('r'); r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
+</script>
+</body>
+</html>

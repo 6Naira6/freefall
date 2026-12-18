@@ -1,0 +1,29 @@
+{
+  "name": "freefall",
+  "version": "0.1.0",
+  "description": "A Skydive-style voice & keyboard agent for macOS: tell your Mac what to do and watch it happen. Pick Claude, Codex or Antigravity as the brain.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build-native": "swiftc -O native/input.swift -o native/freefall-input",
+    "postinstall": "node scripts/ensure-electron.js && npm run build-native",
+    "setup-voice": "bash scripts/setup-voice.sh",
+    "package": "bash scripts/package.sh",
+    "install-app": "bash scripts/install.sh",
+    "uninstall-app": "bash scripts/uninstall.sh"
+  },
+  "devDependencies": {
+    "electron": "39.8.10"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "os": [
+    "darwin"
+  ]
+}
